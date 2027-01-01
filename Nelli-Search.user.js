@@ -1,4 +1,4 @@
-
+ 
 // ==UserScript==
 // @name         Nelli Search — галерея Шедеврума
 // @namespace    nelli-tools
