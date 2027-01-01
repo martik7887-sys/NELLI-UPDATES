@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Nelli Search — галерея Шедеврума
 // @namespace    nelli-tools
-// @version      1.5.2
+// @version      1.5.3
 // @updateURL    https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/Nelli-Search.user.js
 // @downloadURL  https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/Nelli-Search.user.js
 // @description  Read-only поиск по публикациям Шедеврума. Данные только в памяти.
