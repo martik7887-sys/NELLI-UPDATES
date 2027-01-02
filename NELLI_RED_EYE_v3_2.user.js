@@ -1,13 +1,14 @@
-
 // ==UserScript==
 // @name         Шедеврум — Проверка видимости аккаунта
 // @namespace    http://scriptcat.org/
-// @version      3.8
+// @version      3.17
 // @description  Сравнение лент и архив невидимок с превью и ссылками
 // @author       Junia
 // @match        https://shedevrum.ai/*
 // @grant        none
 // @run-at       document-end
+// @updateURL    https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_17.user.js
+// @downloadURL  https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_17.user.js
 // ==/UserScript==
 
 (function () {
@@ -209,7 +210,7 @@
                 `\n🟡 Только в гостевом дампе: ${n('🟡')}`;
         }
 
-        info.textContent = `${text}${note ? '\n' + note : ''}\nv3.8 • ${page()}`;
+        info.textContent = `${text}${note ? '\n' + note : ''}\nv3.17 • ${page()}`;
     }
 
     const found = new Map();
@@ -633,8 +634,10 @@
         const auth = new Set(authIds.map(String));
         const result = {};
 
-        auth.forEach(id => {
-            result[id] = guest.has(id) ? '🟢' : '👁';
+        const list = [...auth];
+        const edge = list.reduce((m, id, i) => guest.has(id) ? i : m, -1);
+        list.forEach((id, i) => {
+            result[id] = guest.has(id) ? '🟢' : i < edge ? '👁' : '⚪';
         });
 
         guest.forEach(id => {
@@ -674,6 +677,13 @@
             }
         }
 
+        const posts = value && typeof value === 'object' && !Array.isArray(value) ? (value.posts || value) : null;
+        if (posts) {
+            const ids = Object.entries(posts)
+                .map(([k, p]) => (String((p && p.postUrl) || '').match(/\/post\/([\w-]+)/) || [])[1] || (/^[0-9a-f]{32}$/i.test(k) ? k : null))
+                .filter(Boolean);
+            if (ids.length) return ids;
+        }
         throw new Error('Не найден список ID публикаций в файле. Нужен JSON-дамп со списком ID или ссылок /post/.');
     }
 
@@ -822,6 +832,10 @@
     panel.insertBefore(take, info);
 
     function mark() {
+        if (!active) {
+            document.querySelectorAll('.nelli-vis').forEach(x => x.remove());
+            return;
+        }
         const result = (on && read('result')) || {};
 
         document.querySelectorAll('a[href*="/post/"]').forEach(postLink => {
@@ -858,11 +872,78 @@
         });
     }
 
+    // ===== Выключатель работы и очистка =====
+    let active = true;
+    try { active = localStorage.getItem('nelli_vis2:active') !== '0'; } catch (e) {}
+
+    const master = button('#166534');
+    panel.insertBefore(master, main);
+
+    const power = document.createElement('button');
+    power.type = 'button';
+    power.style.cssText = 'position:fixed;right:64px;bottom:80px;z-index:2147483647;min-width:58px;height:40px;border-radius:20px;border:2px solid #8b5cf6;color:#fff;font:bold 12px sans-serif;cursor:pointer;padding:0 9px;pointer-events:auto';
+
+    function paintPower() {
+        master.textContent = active ? '⏻ Работа: ВКЛ' : '⏻ Работа: ВЫКЛ';
+        power.textContent = active ? 'ВКЛ' : 'ВЫКЛ';
+        master.style.background = power.style.background = active ? '#166534' : '#9f1239';
+    }
+
+    function setActive(value) {
+        active = value;
+        try { localStorage.setItem('nelli_vis2:active', active ? '1' : '0'); } catch (e) {}
+        if (!active) stop = true;
+        note = active ? '☀️ Скрипт включён.' : '🌙 Скрипт выключен.';
+        paintPower();
+        mark();
+        render();
+    }
+
+    // Ловим нажатие на свёрнутые кнопки раньше, чем его перехватит сайт
+    const press = e => {
+        const b = e.target.closest && e.target.closest('button');
+        if (!b || !(panel.contains(b) || b === power || b === bubble || b.closest('.nelli-cal'))) return;
+        // detail === 0 у click означает клавиатуру
+        const act = e.type === 'pointerdown' ? e.button === 0 : e.detail === 0;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!act || b.disabled) return;
+        if (b === power || b === master) setActive(!active);
+        else if (b === bubble) { setFolded(false); render(); }
+        else if (!active && panel.contains(b) && b !== fold) { note = '🌙 Сначала включите работу.'; render(); }
+        else if (b.onclick) b.onclick();
+    };
+    ['pointerdown', 'click'].forEach(type => window.addEventListener(type, press, true));
+
+    master.onclick = () => setActive(!active);
+    paintPower();
+
+    panel.style.maxHeight = 'calc(100vh - 100px)';
+    panel.style.overflowY = 'auto';
+
+    const cleanBtn = button('#475569');
+    cleanBtn.textContent = '🧹 Очистка данных';
+    panel.insertBefore(cleanBtn, info);
+    cleanBtn.onclick = () => {
+        if (busy) return;
+        if (!confirm('Удалить все сохранённые данные этой программы (списки, сравнение, архив, собранные посты)? Настройки останутся.')) return;
+        const kinds = /^nelli_vis2:(guest|auth|result|shadowArchive|posts|first):|^nelli_red_eye_v3:(guest|auth|result|posts):/;
+        Object.keys(localStorage).filter(k => kinds.test(k)).forEach(k => localStorage.removeItem(k));
+        found.clear();
+        note = '🧹 Данные очищены.';
+        mark();
+        render();
+    };
+
+    [panel, bubble, power].forEach(e => e.setAttribute('translate', 'no'));
+
     let last = '';
 
     function tick() {
         if (!panel.isConnected) document.documentElement.appendChild(panel);
         if (!bubble.isConnected) document.documentElement.appendChild(bubble);
+        if (!power.isConnected) document.documentElement.appendChild(power);
+        power.style.display = 'none';
 
         mark();
 
