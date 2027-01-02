@@ -7,8 +7,8 @@
 // @match        https://shedevrum.ai/*
 // @grant        none
 // @run-at       document-end
-// @updateURL    https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_17.user.js
-// @downloadURL  https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_17.user.js
+// @updateURL    https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_2.user.js
+// @downloadURL  https://raw.githubusercontent.com/martik7887-sys/NELLI-UPDATES/main/NELLI_RED_EYE_v3_2.user.js
 // ==/UserScript==
 
 (function () {
